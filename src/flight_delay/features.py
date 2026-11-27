@@ -24,8 +24,6 @@ def prepare_flights(frame: pd.DataFrame) -> pd.DataFrame:
     data["is_diverted"] = data["diverted"].fillna(0).eq(1)
     data["is_operated"] = ~data["is_cancelled"] & ~data["is_diverted"]
     data["is_delayed"] = data["arr_delay"].ge(15).astype("int8")
-    # Keep non-operated rows for operational reporting, but only operated rows with a known
-    # arrival delay have a classifier label.
     dep = pd.to_numeric(data["crs_dep_time"], errors="coerce")
     arr = pd.to_numeric(data["crs_arr_time"], errors="coerce")
     data["dep_hour"] = (dep // 100).where(dep.notna())
@@ -38,9 +36,6 @@ def prepare_flights(frame: pd.DataFrame) -> pd.DataFrame:
     valid.sort_values(["flight_date", "origin", "dest", "reporting_airline"], inplace=True)
     valid["route_key"] = valid["origin"].astype(str) + "_" + valid["dest"].astype(str) + "_" + valid["reporting_airline"].astype(str)
     for name, keys in (("origin", ["origin"]), ("route", ["route_key"])):
-        # Aggregate a whole local-date first, then shift by date within each group. Every
-        # flight on a given date therefore sees only completed earlier dates, not a peer
-        # outcome later on the same day.
         daily = valid.groupby(keys + ["flight_date"], sort=True, observed=True)["is_delayed"].agg(["sum", "count"]).reset_index()
         grouped = daily.groupby(keys, sort=False, observed=True)
         prior_delayed = grouped["sum"].cumsum() - daily["sum"]

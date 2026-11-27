@@ -105,7 +105,6 @@ def train_and_evaluate(frame: pd.DataFrame, output_dir: Path) -> tuple[pd.DataFr
     metric_frame.to_csv(output_dir / "model_metrics.csv", index=False)
     (output_dir / "model_metrics.json").write_text(metric_frame.to_json(orient="records", indent=2), encoding="utf-8")
     joblib.dump({"model": fitted[winner], "features": FEATURES, "threshold": float(metric_frame.iloc[0]["threshold"]), "model_name": winner}, output_dir / "best_model.joblib")
-    # Model-agnostic importance on a reproducible 5k-row test sample.
     importance_data = test.sample(n=min(5000, len(test)), random_state=RANDOM_STATE)
     importance = permutation_importance(fitted[winner], importance_data[FEATURES], importance_data["is_delayed"].astype(int), scoring="roc_auc", n_repeats=3, random_state=RANDOM_STATE, n_jobs=-1)
     importance_frame = pd.DataFrame({"feature": FEATURES, "importance_mean": importance.importances_mean, "importance_std": importance.importances_std}).sort_values("importance_mean", ascending=False)

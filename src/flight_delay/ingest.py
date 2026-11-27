@@ -54,7 +54,6 @@ def _read_month(path: Path) -> pd.DataFrame:
     absent_required = sorted(REQUIRED_BTS_FIELDS.intersection(missing))
     if absent_required:
         raise ValueError(f"BTS CSV is missing required fields: {absent_required}")
-    # BTS occasionally omits wholly empty columns from a monthly CSV; provide them as nulls.
     for name in missing:
         frame[name] = pd.NA
     frame = frame[BTS_FIELDS].rename(columns={
@@ -99,8 +98,6 @@ def ingest_year(year: int = YEAR, data_dir: Path = DATA_DIR, database_url: str =
             end = f"{year + (month == 12)}-{(month % 12) + 1:02d}-01"
             columns = ", ".join(RAW_COLUMNS)
             copy_sql = f"COPY {TABLE} ({columns}) FROM STDIN WITH (FORMAT CSV, DELIMITER E'\\t', NULL '\\N')"
-            # One transaction per month makes retries safe while PostgreSQL COPY avoids
-            # thousands of multi-row INSERT statements for the BTS-scale monthly extracts.
             with conn.transaction():
                 with conn.cursor() as cursor:
                     cursor.execute(f"DELETE FROM {TABLE} WHERE flight_date >= %s AND flight_date < %s", (start, end))

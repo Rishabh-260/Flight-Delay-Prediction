@@ -15,7 +15,6 @@ DATABASE_URL = os.getenv(
     "postgresql+psycopg://flight_user:flight_local_password@localhost:5432/flight_delay",
 )
 
-# Minimal BTS fields needed for the label, pre-departure prediction, and reporting.
 BTS_FIELDS = [
     "FlightDate", "Reporting_Airline", "Flight_Number_Reporting_Airline",
     "Origin", "OriginCityName", "OriginState", "Dest", "DestCityName",
